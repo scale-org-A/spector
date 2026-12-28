@@ -61,7 +61,7 @@ RUN --mount=type=cache,target=/root/.m2/repository \
     cp /build/synapse/spector-gateway/target/spector-gateway-*-exec.jar /build/spector-gateway.jar
 
 # ── Stage 4: Gateway Runtime (lean JRE, no data-plane deps) ──────
-FROM eclipse-temurin:25-jre@sha256:8da0490fa9a3c26867012019565948eef0ee69438f5c75ac28146967bae984b5 AS gateway
+FROM eclipse-temurin:25-jre@sha256:daac5882d913911e9e6a8636545b89fa774963a97a2f18f57825d288246ff15a AS gateway
 
 LABEL maintainer="Spectrayan <team@spectrayan.com>"
 LABEL org.opencontainers.image.title="Spector Gateway"
@@ -151,7 +151,7 @@ CMD ["-Xms64m", "-Xmx256m", "-XX:+UseG1GC", "-XX:MaxGCPauseMillis=100", "-jar", 
 # ═══════════════════════════════════════════════════════════════════
 
 # ── Stage 5: Runtime (glibc Debian Bookworm base) ─────────────────────
-FROM eclipse-temurin:25-jre@sha256:8da0490fa9a3c26867012019565948eef0ee69438f5c75ac28146967bae984b5 AS runtime
+FROM eclipse-temurin:25-jre@sha256:daac5882d913911e9e6a8636545b89fa774963a97a2f18f57825d288246ff15a AS runtime
 
 LABEL maintainer="Spectrayan <team@spectrayan.com>"
 LABEL org.opencontainers.image.title="Spector"
