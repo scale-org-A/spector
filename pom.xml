@@ -159,7 +159,7 @@
         <junit.version>6.1.2</junit.version>
         <assertj.version>3.27.7</assertj.version>
         <mockito.version>5.23.0</mockito.version>
-        <awaitility.version>4.2.2</awaitility.version>
+        <awaitility.version>4.4.1</awaitility.version>
         <archunit.version>1.4.2</archunit.version>
 
         <!-- OpenAPI & SDK Generation -->
