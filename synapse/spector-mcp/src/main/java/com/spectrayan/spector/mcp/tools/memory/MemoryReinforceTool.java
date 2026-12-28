@@ -1,0 +1,81 @@
+/*
+ * Copyright 2026 Spectrayan
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.spectrayan.spector.mcp.tools.memory;
+
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Supplier;
+import com.spectrayan.spector.commons.security.SpectorScopes;
+
+import com.spectrayan.spector.memory.SpectorMemory;
+import com.spectrayan.spector.mcp.schema.ToolSchemaBuilder;
+
+import io.modelcontextprotocol.spec.McpSchema;
+
+/**
+ * MCP tool: {@code memory_reinforce} — report outcome (+/-) after using a memory.
+ *
+ * <p>Outcome-driven reinforcement learning. Valence is learned from results,
+ * not guessed at encoding time.</p>
+ */
+public final class MemoryReinforceTool extends MemoryToolHandler {
+
+    public static final String NAME = "memory_reinforce";
+
+    public MemoryReinforceTool(SpectorMemory memory) {
+        super(NAME, memory);
+    }
+
+    /** Enterprise constructor: resolves memory per-request for tenant isolation. */
+    public MemoryReinforceTool(Supplier<SpectorMemory> memoryResolver) {
+        super(NAME, memoryResolver);
+    }
+
+    @Override
+    protected McpSchema.CallToolResult executeMemory(SpectorMemory memory,
+                                                       Map<String, Object> args) throws Exception {
+        String memoryId = requireString(args, "memory_id");
+        String valenceStr = requireString(args, "valence");
+
+        byte valence = parseValence(valenceStr);
+
+        // Check if this was a lateral result before reinforcing
+        boolean wasLateral = memory.admin().recallPathway().wasLateral(memoryId);
+
+        memory.reinforce(memoryId, valence);
+
+        String emoji = valence > 0 ? "👍" : valence < 0 ? "👎" : "😐";
+        String lateralInfo = wasLateral ? " (lateral result — feedback recorded)" : "";
+        return textResult(emoji + " Reinforced '" + memoryId + "' with valence=" + valence + lateralInfo);
+    }
+
+    private static byte parseValence(String str) {
+        return switch (str.toLowerCase().replace("_", "").replace("-", "")) {
+            case "stronglypositive" -> 100;
+            case "positive" -> 50;
+            case "neutral" -> 0;
+            case "negative" -> -50;
+            case "stronglynegative" -> -100;
+            default -> {
+                try {
+                    yield Byte.parseByte(str);
+                } catch (NumberFormatException e) {
+                    yield 0;
+                }
+            }
+        };
+    }
+}

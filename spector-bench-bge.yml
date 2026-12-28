@@ -1,0 +1,38 @@
+# ═══════════════════════════════════════════════════════════════════════
+# Spector — BEIR Benchmark Configuration (BGE-large, 1024 dims)
+# ═══════════════════════════════════════════════════════════════════════
+# Separate data directory per embedding model to keep vectors isolated.
+# ═══════════════════════════════════════════════════════════════════════
+
+spector:
+  mode: MEMORY
+
+  provider:
+    embedding:
+      type: ollama
+      model: bge-large
+      base-url: http://localhost:11434
+      dimensions: 1024
+      timeout: 120s
+      batch-size: 32
+
+  memory:
+    enabled: true
+    persistence-mode: DISK
+    persistence-path: .spector-bench-bge/memory
+    # dimensions: removed — provider.embedding.dimensions is the single source.
+    capacity: 15000   # Same as qwen3 config — 1200-char chunks produce ~13K chunks
+    decay-enabled: false
+    consolidation-interval: 600s
+    default-ingestion-tier: SEMANTIC
+    hnsw-prefilter: auto
+    tag-extractor: none
+
+  hnsw:
+    m: 16
+    ef-construction: 200
+    ef-search: 200
+
+  ingestion:
+    chunk-size: 1200
+    chunk-overlap: 100

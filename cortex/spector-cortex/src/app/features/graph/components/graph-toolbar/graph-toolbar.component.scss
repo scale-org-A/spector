@@ -1,0 +1,284 @@
+@use '../../graph-theme' as *;
+
+:host {
+  display: block;
+  flex-shrink: 0;
+  z-index: 20;
+}
+
+.explorer-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 20px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid $panel-border;
+  flex-shrink: 0;
+  backdrop-filter: blur(12px);
+}
+
+.toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.page-icon {
+  font-size: 24px;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: var(--primary-muted);
+  border: 1px solid var(--border-accent);
+  color: $cyan-primary;
+}
+
+.page-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: $text-bright;
+  font-family: 'Inter', -apple-system, sans-serif;
+}
+
+.page-subtitle {
+  margin: 0;
+  font-size: 11px;
+  color: $text-dim;
+  letter-spacing: 0.04em;
+}
+
+.toolbar-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.view-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--bg-card);
+  margin-right: 8px;
+  
+  .view-label {
+    font-size: 10px;
+    letter-spacing: 1px;
+    color: var(--muted-foreground);
+    white-space: nowrap;
+  }
+
+  button {
+    color: var(--muted-foreground);
+  }
+}
+
+::ng-deep {
+  .mat-mdc-chip-set {
+    display: flex;
+    gap: 6px;
+  }
+
+  .layer-chip.mat-mdc-standard-chip {
+    background-color: var(--bg-card) !important;
+    border: 1px solid var(--border-subtle) !important;
+    border-radius: 20px !important;
+    color: $text-dim !important;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    font-family: 'JetBrains Mono', 'Consolas', monospace !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.05em !important;
+    box-shadow: none !important;
+    padding: 0 12px !important;
+    --mdc-chip-label-text-color: #{$text-dim};
+    --mdc-chip-hover-state-layer-color: transparent;
+    --mdc-chip-focus-state-layer-color: transparent;
+
+    .mat-chip-avatar {
+      color: $text-muted !important;
+      font-size: 16px !important;
+      width: 16px !important;
+      height: 16px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      transition: color 0.3s ease !important;
+      margin-left: 0 !important;
+      margin-right: 6px !important;
+    }
+
+    &:hover {
+      background-color: var(--bg-elevated) !important;
+      color: $text-bright !important;
+      --mdc-chip-label-text-color: #{$text-bright};
+      
+      .mat-chip-avatar {
+        color: $text-dim !important;
+      }
+    }
+
+    &.mat-mdc-chip-selected, &.mdc-evolution-chip--selected {
+      background-color: var(--primary-muted) !important;
+      border-color: var(--border-accent) !important;
+      color: $cyan-primary !important;
+      --mdc-chip-label-text-color: #{$cyan-primary};
+
+      .mat-chip-avatar {
+        color: $cyan-primary !important;
+      }
+
+      &.hebbian {
+        background-color: rgba(10, 133, 255, 0.14) !important;
+        color: #0a85ff !important;
+        --mdc-chip-label-text-color: #0a85ff;
+        .mat-chip-avatar { color: #0a85ff !important; }
+      }
+      &.temporal {
+        background-color: rgba(34, 211, 238, 0.14) !important;
+        color: #22d3ee !important;
+        --mdc-chip-label-text-color: #22d3ee;
+        .mat-chip-avatar { color: #22d3ee !important; }
+      }
+      &.entity {
+        background-color: rgba(245, 158, 11, 0.14) !important;
+        color: #f59e0b !important;
+        --mdc-chip-label-text-color: #f59e0b;
+        .mat-chip-avatar { color: #f59e0b !important; }
+      }
+    }
+
+    // Hide default material outline/overlay borders
+    .mdc-evolution-chip__graphic,
+    .mdc-evolution-chip__checkmark,
+    .mdc-evolution-chip__text-label {
+      border: none !important;
+    }
+    
+    .mdc-evolution-chip__cell {
+      border: none !important;
+    }
+  }
+}
+
+.label-active, .filter-active, .stats-active {
+  color: $cyan-primary !important;
+  filter: drop-shadow(0 0 4px $cyan-glow);
+}
+
+// Share panel
+.share-button-group {
+  position: relative;
+}
+
+.share-active {
+  color: $cyan-primary !important;
+  filter: drop-shadow(0 0 4px $cyan-glow);
+}
+
+.share-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 50;
+  min-width: 200px;
+  background: $panel-bg;
+  backdrop-filter: blur(16px);
+  border: 1px solid $panel-border;
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow:
+    0 12px 40px rgba(0, 0, 0, 0.5),
+    0 0 40px rgba(0, 255, 204, 0.04),
+    inset 0 0 20px rgba(0, 255, 204, 0.02);
+  animation: share-panel-in 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes share-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.share-panel-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  border-bottom: 1px solid $panel-border;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  color: $cyan-primary;
+  font-family: 'JetBrains Mono', 'Consolas', monospace;
+  text-shadow: 0 0 8px $cyan-glow;
+}
+
+.share-panel-icon {
+  font-size: 14px;
+  width: 14px;
+  height: 14px;
+  filter: drop-shadow(0 0 4px $cyan-glow);
+}
+
+.share-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 14px;
+  background: transparent;
+  border: none;
+  color: $text-dim;
+  cursor: pointer;
+  font-size: 12px;
+  font-family: inherit;
+  text-align: left;
+  transition: all 0.15s ease;
+
+  mat-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    color: $text-muted;
+    transition: all 0.15s ease;
+  }
+
+  span:first-of-type {
+    flex: 1;
+    font-weight: 500;
+  }
+
+  &:hover {
+    background: $cyan-ultra-dim;
+    color: $text-bright;
+
+    mat-icon {
+      color: $cyan-primary;
+      filter: drop-shadow(0 0 4px $cyan-glow);
+    }
+  }
+
+  &:not(:last-child) {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+  }
+}
+
+.share-hint {
+  font-size: 9px;
+  color: $text-muted;
+  font-family: 'JetBrains Mono', 'Consolas', monospace;
+  flex-shrink: 0;
+}

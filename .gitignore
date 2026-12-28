@@ -1,0 +1,101 @@
+# ──────────── Build output ────────────
+target/
+*.class
+*.jar
+*.war
+*.ear
+
+# ──────────── Environment secrets ────────────
+.env
+
+
+# ──────────── IDE ────────────
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.project
+.classpath
+.factorypath
+*.swp
+*.swo
+*~
+
+# ──────────── OS ────────────
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.bak
+
+# ──────────── Maven ────────────
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/timing.properties
+.mvn/maven.config
+.mvn/wrapper/maven-wrapper.jar
+.mvn
+.flattened-pom.xml
+
+# ──────────── Logs ────────────
+*.log
+logs/
+
+# ──────────── Data files ────────────
+*.mmap
+*.vec
+*.dat
+embedding-cache/
+.spector/
+
+# ──────────── User config ────────────
+spector-local.yml
+!spector.yml.example
+!**/src/main/resources/spector-defaults.yml
+!**/src/test/resources/spector-defaults.yml
+
+# ──────────── Documentation build ────────────
+site/
+docs/site/
+docs/labs/*
+!docs/labs/roadmap.md
+!docs/labs/index.md
+.venv/
+docs/.venv/
+RnD
+
+.scratch/
+
+# ──────────── Test data (E2E persistence tests) ────────────
+.test-data/
+spector-data/
+
+# ──────────── Benchmark runtime artifacts ────────────
+**/ingested-memory/
+**/embeddings.bin
+**/benchmark-results/
+
+openclaw/
+!plugins/openclaw
+
+
+node_modules/
+dist/
+datasets/
+.spector-bench/
+.spector-bench-bge/
+.jqwik
+.jqwik-database
+
+# ──────────── Backups ────────────
+backups/
+spector-data-backup.tar.gz
+/exports/memories_export_full.json
+
+# ──────────── Python ────────────
+__pycache__/
+*.pyc
+
+# ──────────── Inspections ────────────
+code-inspection/

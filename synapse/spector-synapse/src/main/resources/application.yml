@@ -1,0 +1,235 @@
+# ─────────────────────────────────────────────────────────────
+# Spector Synapse — Configuration
+# ─────────────────────────────────────────────────────────────
+# All settings can be overridden via environment variables:
+#   SPECTOR_PORT=7070
+#   SPECTOR_API_KEY=your-secret-key
+#   SPECTOR_DATA_DIR=./spector-data
+#   SPECTOR_OLLAMA_BASE_URL=http://localhost:11434
+# ─────────────────────────────────────────────────────────────
+
+spector:
+  port: ${SPECTOR_PORT:7070}
+  api-key: ${SPECTOR_API_KEY:spector-dev-key}
+  data-dir: ${SPECTOR_DATA_DIR:./spector-data}
+
+  # ── Feature Flags (v0.1.0-alpha) ──
+  # Internal-only flags. Users cannot toggle from UI.
+  # LLM-dependent features auto-enable when Ollama is detected.
+  features:
+    playground-enabled: ${SPECTOR_PLAYGROUND_ENABLED:false}
+    chat-enabled: ${SPECTOR_CHAT_ENABLED:false}
+    agent-chat-enabled: ${SPECTOR_AGENT_CHAT_ENABLED:false}
+    agent-workspaces-enabled: ${SPECTOR_AGENT_WORKSPACES_ENABLED:false}
+    tag-extraction-enabled: ${SPECTOR_TAG_EXTRACTION_ENABLED:true}
+    entity-extraction-enabled: ${SPECTOR_ENTITY_EXTRACTION_ENABLED:true}
+    reflection-enabled: ${SPECTOR_REFLECTION_ENABLED:true}
+    gpu-acceleration-enabled: ${SPECTOR_GPU_ENABLED:false}
+    cluster-mode-enabled: ${SPECTOR_CLUSTER_ENABLED:false}
+    connectors-enabled: ${SPECTOR_CONNECTORS_ENABLED:false}
+    benchmarks-enabled: ${SPECTOR_BENCHMARKS_ENABLED:false}
+    advanced-visualizations-enabled: true
+    governance-enabled: true
+    mcp-server-enabled: true
+
+  cors:
+    allowed-origins: ${SPECTOR_CORS_ORIGINS:http://localhost:4200}
+
+  # ── Caching Configuration (spector.cache.*) ──
+  cache:
+    enabled: ${SPECTOR_CACHE_ENABLED:true}
+    type: ${SPECTOR_CACHE_TYPE:caffeine}
+    default-ttl: ${SPECTOR_CACHE_DEFAULT_TTL:10m}
+    default-max-size: ${SPECTOR_CACHE_DEFAULT_MAX_SIZE:1000}
+
+  # ── Multi-User Authentication (spector.auth.*) ──
+  # Off by default: preserves the legacy single shared memory + shared-key ROLE_API behavior.
+  # Secrets are injected from the environment via ${env:VAR} placeholders and are NEVER
+  # committed as literals. Spector OSS is single-tenant, multi-user — no tenant-scoped keys.
+  auth:
+    enabled: ${SPECTOR_AUTH_ENABLED:false}
+    jwt:
+      secret: ${SPECTOR_AUTH_JWT_SECRET}   # HS256 signing secret (required when enabled)
+      ttl: ${SPECTOR_AUTH_JWT_TTL:1h}          # access-token lifetime
+    refresh:
+      ttl: ${SPECTOR_AUTH_REFRESH_TTL:30d}     # refresh-token lifetime
+    oidc:
+      jwks-url: ${SPECTOR_AUTH_OIDC_JWKS_URL:}  # non-empty enables external OIDC RS256 validation
+      issuer: ${SPECTOR_AUTH_OIDC_ISSUER:}      # expected iss claim for external OIDC tokens
+    default-admin:
+      password: ${SPECTOR_ADMIN_PASSWORD}  # seed admin password (required when enabled)
+    pbkdf2:
+      iterations: ${SPECTOR_AUTH_PBKDF2_ITERATIONS:310000}
+    lockout:
+      max-attempts: ${SPECTOR_AUTH_LOCKOUT_MAX_ATTEMPTS:5}
+      minutes: ${SPECTOR_AUTH_LOCKOUT_MINUTES:15}
+    public-paths: ${SPECTOR_AUTH_PUBLIC_PATHS:/actuator/health,/api/docs,/swagger-ui.html,/swagger-ui/**,/v3/api-docs/**,/v3/api-docs}
+
+
+  # ── Prompt Injection Shield (spector.security.injection.*) ──
+  # Pattern-based fast path (<50ms P99). Modes: BLOCK | WARN | OFF
+  # ── PII Redaction (spector.security.pii.*) ──
+  # Levels: RELAXED (email/SSN/CC) | MODERATE (+phone/IP/honorifics) | STRICT (+names/addresses)
+  # ── Tool Access Policy (spector.security.tool-access.*) — ADR-0035 ──
+  # Synapse-owned allow/deny per agent/soul id (classpath security/tool-access.yml).
+  # default-when-no-entry: DENY_ALL (prefer production) | ALLOW_ALL (local/dev).
+  # Classpath YAML default is deny-all; local/dev overrides to ALLOW_ALL below.
+  # Soul.tools is a capability hint only — effective = policy ∩ soul.tools when non-empty.
+  security:
+    master-key: ${SPECTOR_MASTER_ENCRYPTION_KEY:}
+    injection:
+      enabled: ${SPECTOR_SECURITY_INJECTION_ENABLED:true}
+      mode: ${SPECTOR_SECURITY_INJECTION_MODE:WARN}
+    pii:
+      enabled: ${SPECTOR_SECURITY_PII_ENABLED:true}
+      level: ${SPECTOR_SECURITY_PII_LEVEL:MODERATE}
+    tool-access:
+      enabled: ${SPECTOR_SECURITY_TOOL_ACCESS_ENABLED:true}
+      # Production: set SPECTOR_SECURITY_TOOL_ACCESS_DEFAULT=DENY_ALL (or omit override to use YAML deny-all).
+      default-when-no-entry: ${SPECTOR_SECURITY_TOOL_ACCESS_DEFAULT:ALLOW_ALL}
+
+  # ── Cell High Availability & Routing (spector.cell.*, spector.routing.*) ──
+  cell:
+    id: ${SPECTOR_CELL_ID:cell-1}
+    role: ${SPECTOR_CELL_ROLE:${SPECTOR_NODE_ROLE:standalone}}
+    node-id: ${SPECTOR_CELL_NODE_ID:${SPECTOR_NODE_ID:}}
+    ring:
+      members: ${SPECTOR_CELL_RING_MEMBERS:}
+  routing:
+    redis:
+      enabled: ${SPECTOR_ROUTING_REDIS_ENABLED:false}
+      uri: ${SPECTOR_ROUTING_REDIS_URI:redis://spector-redis:6379}
+
+  # ── Spector Spring Auto-Configuration ──
+  # SpectorAutoConfiguration (spector-spring module) creates a Spring-managed
+  # SpectorMemory bean — with Micrometer metrics wrapping when an actuator
+  # MeterRegistry is present. Replaces manual DefaultSpectorMemory construction.
+  memory:
+    enabled: true
+    max-memories: ${SPECTOR_MAX_MEMORIES:0}
+    # dimensions: removed — provider.embedding.dimensions below is the single source.
+    persistence-mode: DISK
+    persistence-path: ${SPECTOR_PERSISTENCE_PATH:${SPECTOR_DATA_DIR:./spector-data}/memory}
+    capacity: ${SPECTOR_MEMORY_CAPACITY:${SPECTOR_MAX_MEMORIES:10000}}
+    splade-enabled: false   # off until Ollama SPLADE model is available
+    colbert-enabled: false  # off until Ollama ColBERT model is available
+    bundle-mode: ${SPECTOR_MEMORY_BUNDLE_MODE:false}
+    decay:
+      min-threshold: ${SPECTOR_DECAY_MIN_THRESHOLD:1000}
+      baseline-half-life-days: ${SPECTOR_DECAY_HALF_LIFE_DAYS:180}
+    circadian:
+      enabled: ${SPECTOR_CIRCADIAN_ENABLED:true}
+      interval: ${SPECTOR_CIRCADIAN_INTERVAL:3600000}
+  provider:
+    embedding:
+      type: ${SPECTOR_EMBEDDING_PROVIDER:ollama}
+      model: ${SPECTOR_EMBEDDING_MODEL:${SPECTOR_OLLAMA_EMBED_MODEL:nomic-embed-text}}
+      base-url: ${SPECTOR_EMBEDDING_BASE_URL:${SPECTOR_OLLAMA_BASE_URL:http://localhost:11434}}
+      api-key: ${SPECTOR_EMBEDDING_API_KEY:}
+      dimensions: ${SPECTOR_EMBEDDING_DIMS:${SPECTOR_DIMENSIONS:768}}
+      batch-size: 32
+    generation:
+      type: ${SPECTOR_GENERATION_PROVIDER:ollama}
+      model: ${SPECTOR_GENERATION_MODEL:${SPECTOR_OLLAMA_MODEL:llama3.2}}
+      base-url: ${SPECTOR_GENERATION_BASE_URL:${SPECTOR_OLLAMA_BASE_URL:http://localhost:11434}}
+      api-key: ${SPECTOR_GENERATION_API_KEY:}
+  # Legacy Ollama bindings (deprecated — use SPECTOR_EMBEDDING_* / SPECTOR_GENERATION_* instead)
+  ollama:
+    base-url: ${SPECTOR_EMBEDDING_BASE_URL:${SPECTOR_OLLAMA_BASE_URL:http://localhost:11434}}
+    model: ${SPECTOR_GENERATION_MODEL:${SPECTOR_OLLAMA_MODEL:llama3.2}}
+    embed-model: ${SPECTOR_EMBEDDING_MODEL:${SPECTOR_OLLAMA_EMBED_MODEL:nomic-embed-text}}
+  metrics:
+    enabled: true           # wrap SpectorMemory with Micrometer via Actuator MeterRegistry
+
+spectrayan:
+  sse:
+    server:
+      enabled: true
+      base-path: /api/v1/events
+
+# ── Server (Armeria) ──
+server:
+  port: ${spector.port}
+
+# ── Spring Boot Actuator ──
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  info:
+    env:
+      enabled: true
+
+# ── DataSource (H2 file-based) ──
+spring:
+  application:
+    name: spector-synapse
+  batch:
+    job:
+      enabled: false
+  jmx:
+    enabled: false
+  task:
+    scheduling:
+      thread-name-prefix: spector-scheduler-
+      pool:
+        size: 2
+  cache:
+    type: ${SPRING_CACHE_TYPE:${spector.cache.type}}
+    cache-names:
+      - jti-blocklist
+      - user-accounts
+      - decrypted-secrets
+      - credential-records
+      - scoped-configs
+      - connector-routes
+      - compiled-agent-graphs
+      - sql-queries
+    caffeine:
+      spec: ${SPRING_CACHE_CAFFEINE_SPEC:maximumSize=10000,expireAfterWrite=600s,recordStats}
+  datasource:
+    url: jdbc:h2:file:${spector.data-dir}/db/synapse;DB_CLOSE_DELAY=-1;AUTO_SERVER=TRUE
+    username: sa
+    password: sa
+    driver-class-name: org.h2.Driver
+    hikari:
+      maximum-pool-size: 30
+      minimum-idle: 5
+      idle-timeout: 30000
+      connection-timeout: 30000
+      leak-detection-threshold: 10000
+
+# ── Logging ──
+logging:
+  level:
+    root: INFO
+    com.spectrayan.spector: DEBUG
+    org.springframework.boot: INFO
+    org.flywaydb: INFO
+  pattern:
+    console: "%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+
+# ── Application Info ──
+info:
+  app:
+    name: Spector Synapse
+    description: The central nervous system for cognitive memory
+    version: ${revision:0.1.0-alpha}
+
+# ── SpringDoc OpenAPI 3.1 & Swagger UI ──
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+    enabled: true
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+    operationsSorter: alpha
+    tagsSorter: alpha
+    display-request-duration: true
+    try-it-out-enabled: true
+

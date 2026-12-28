@@ -1,0 +1,156 @@
+# ──────────────────────────────────────────────────────────────────────────────
+# Spector Single-Role Kubernetes Manifest Reference
+# ──────────────────────────────────────────────────────────────────────────────
+# This standalone manifest defines a single-role deployment (unified spector-node).
+# For production multi-node cell deployments with role separation (owners, replicas,
+# gateways), coordinator leases, and network isolation, use the official Helm chart:
+#   deploy/helm/spector (supports both split-role and single-role modes)
+# ──────────────────────────────────────────────────────────────────────────────
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: spector-nvme-local
+provisioner: kubernetes.io/no-provisioner
+volumeBindingMode: WaitForFirstConsumer
+allowVolumeExpansion: false
+description: "High-performance StorageClass for Spector cognitive off-heap data using local NVMe drives mapped via Local Volumes"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: spector
+  labels:
+    app: spector
+spec:
+  ports:
+    - port: 8080
+      name: dashboard
+    - port: 7070
+      name: http-api
+  clusterIP: None
+  selector:
+    app: spector
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: spector-node
+  labels:
+    app: spector
+spec:
+  serviceName: "spector"
+  replicas: 3
+  selector:
+    matchLabels:
+      app: spector
+  template:
+    metadata:
+      labels:
+        app: spector
+      annotations:
+        # Inform container runtimes of low/high memory boundaries in cgroups v2
+        # resources.requests.memory sets memory.min/low, and limits.memory sets memory.max.
+        # This keeps the container's physical RAM consumption bounded while giving full headroom for page cache.
+        cgroups.kubernetes.io/memory-high: "15Gi"
+    spec:
+      # Pod Anti-Affinity: Prevent scheduling multiple Spector pods on the same physical bare-metal host.
+      # This ensures parallel off-heap page cache scans do not saturate host memory buses or NVMe IOPS.
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchExpressions:
+                  - key: app
+                    operator: In
+                    values:
+                      - spector
+              topologyKey: "kubernetes.io/hostname"
+      # Kernel parameter tuning for Project Panama FFM off-heap mmap and high file descriptor capacity
+      initContainers:
+        - name: init-sysctl
+          image: busybox:1.37
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/sh
+            - -c
+            - |
+              sysctl -w vm.max_map_count=262144
+              sysctl -w fs.file-max=1048576
+          securityContext:
+            privileged: true
+            runAsUser: 0
+      containers:
+        - name: spector
+          image: spectrayan/spector:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+              name: dashboard
+            - containerPort: 7070
+              name: http-api
+          env:
+            - name: JAVA_OPTS
+              # PRODUCTION JVM tuning for Panama FFM off-heap cognitive engine:
+              # - Keep heap small (-Xmx2G) to leave the remaining 14GB of the 16GB container limit
+              #   fully free for OS page-cache (madvise prefetching and zero-copy mmap mapped regions).
+              # - Enable vector API, preview features, and compiler optimizations.
+              value: "-Xms2G -Xmx2G -XX:+UseG1GC -XX:MaxGCPauseMillis=20 -XX:+UnlockDiagnosticVMOptions -XX:+UnlockExperimentalVMOptions --add-modules=jdk.incubator.vector --enable-preview -Djava.lang.foreign.restricted=permit"
+            - name: SPECTOR_DATA_DIR
+              value: "/data"
+            - name: SPECTOR_EMBEDDING_PROVIDER
+              value: "ollama"
+            - name: SPECTOR_EMBEDDING_MODEL
+              value: "nomic-embed-text"
+            - name: SPECTOR_EMBEDDING_DIMS
+              value: "768"
+            - name: SPECTOR_GENERATION_PROVIDER
+              value: "ollama"
+            - name: SPECTOR_GENERATION_MODEL
+              value: "llama3.2"
+            - name: SPECTOR_MEMORY_CAPACITY
+              value: "10000"
+            - name: SPECTOR_ENTITY_EXTRACTION_MODE
+              value: "NONE"
+            - name: SPECTOR_TAG_EXTRACTOR
+              value: "content"
+            - name: SPECTOR_TEXT_SEARCH_MODE
+              value: "HYBRID"
+          resources:
+            requests:
+              cpu: "4"
+              memory: "16Gi"
+            limits:
+              cpu: "8"
+              # Under cgroups v2:
+              # - limits.memory translates to memory.max = 16Gi
+              # - requests.memory translates to memory.low/min = 16Gi
+              # Since the JVM heap is restricted to 2Gi, the Linux kernel can comfortably allocate
+              # up to 14Gi for system page cache. This guarantees zero JVM heap OOMs, while
+              # preventing the Kubernetes OOM killer from terminating the pod when the page cache is hot.
+              memory: "16Gi"
+          volumeMounts:
+            - name: spector-offheap-store
+              mountPath: /data
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 7070
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 3
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 7070
+            initialDelaySeconds: 15
+            periodSeconds: 5
+            timeoutSeconds: 2
+  volumeClaimTemplates:
+    - metadata:
+        name: spector-offheap-store
+      spec:
+        accessModes: [ "ReadWriteOnce" ]
+        storageClassName: "spector-nvme-local"
+        resources:
+          requests:
+            storage: 100Gi

@@ -1,0 +1,49 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "spector.fullname" . }}-config
+  labels:
+    {{- include "spector.labels" . | nindent 4 }}
+data:
+  spector.yml: |
+    spector:
+      mode: MEMORY
+      provider:
+        embedding:
+          type: ${SPECTOR_EMBEDDING_PROVIDER:ollama}
+          model: ${SPECTOR_EMBEDDING_MODEL:nomic-embed-text}
+          base-url: ${SPECTOR_EMBEDDING_BASE_URL:http://localhost:11434}
+          api-key: ${SPECTOR_EMBEDDING_API_KEY:}
+          dimensions: ${SPECTOR_EMBEDDING_DIMS:768}
+          timeout: 120s
+          batch-size: 32
+        generation:
+          type: ${SPECTOR_GENERATION_PROVIDER:ollama}
+          model: ${SPECTOR_GENERATION_MODEL:llama3.2}
+          base-url: ${SPECTOR_GENERATION_BASE_URL:http://localhost:11434}
+          api-key: ${SPECTOR_GENERATION_API_KEY:}
+      memory:
+        enabled: true
+        persistence-mode: DISK
+        persistence-path: /data/memory
+        # dimensions: removed — SPECTOR_EMBEDDING_DIMS now reaches the engine solely through
+        # provider.embedding.dimensions below. Setting it here would be refused at startup.
+        capacity: ${SPECTOR_MEMORY_CAPACITY:10000}
+        entity:
+          extraction-mode: ${SPECTOR_ENTITY_EXTRACTION_MODE:NONE}
+        tag-extractor: ${SPECTOR_TAG_EXTRACTOR:content}
+        text-search-mode: ${SPECTOR_TEXT_SEARCH_MODE:HYBRID}
+      hnsw:
+        m: 16
+        ef-construction: 200
+        ef-search: 50
+      cell:
+        id: ${SPECTOR_CELL_ID:cell-1}
+        role: ${SPECTOR_CELL_ROLE:${SPECTOR_NODE_ROLE:standalone}}
+        node-id: ${SPECTOR_CELL_NODE_ID:${SPECTOR_NODE_ID:}}
+        ring:
+          members: ${SPECTOR_CELL_RING_MEMBERS:}
+      routing:
+        redis:
+          enabled: ${SPECTOR_ROUTING_REDIS_ENABLED:{{ .Values.routing.redis.enabled }}}
+          uri: ${SPECTOR_ROUTING_REDIS_URI:{{ .Values.routing.redis.url }}}

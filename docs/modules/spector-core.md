@@ -1,0 +1,1 @@
+--8<-- "nucleus/spector-core/README.md"

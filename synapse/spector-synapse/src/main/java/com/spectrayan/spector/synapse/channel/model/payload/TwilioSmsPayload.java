@@ -1,0 +1,32 @@
+/*
+ * Copyright 2026 Spectrayan
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.spectrayan.spector.synapse.channel.model.payload;
+
+import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
+/**
+ * Structured Twilio SMS webhook payload.
+ */
+@JsonIgnoreProperties(ignoreUnknown = true)
+public record TwilioSmsPayload(
+        @JsonProperty("MessageSid") @JsonAlias({"messageSid", "id", "sid", "message_id"}) String messageSid,
+        @JsonProperty("From") @JsonAlias({"from", "sender", "source", "from_id"}) String from,
+        @JsonProperty("To") @JsonAlias({"to", "recipient"}) String to,
+        @JsonProperty("Body") @JsonAlias({"body", "text", "message", "content"}) String body,
+        @JsonProperty("AccountSid") @JsonAlias({"accountSid"}) String accountSid
+) {}

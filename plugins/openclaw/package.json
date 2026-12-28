@@ -1,0 +1,81 @@
+{
+  "name": "@spectrayan/openclaw-spector",
+  "version": "0.1.0-beta.1",
+  "description": "Spector Cognitive Memory — biologically-inspired AI memory backend for OpenClaw with 4-tier cognitive architecture, SIMD-accelerated scoring, and sub-millisecond recall",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "openclaw": {
+    "extensions": [
+      "./dist/index.js"
+    ]
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "lint": "tsc --noEmit",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "openclaw",
+    "memory",
+    "spector",
+    "cognitive",
+    "vector-search",
+    "ai-agent",
+    "mcp",
+    "semantic-search",
+    "long-term-memory"
+  ],
+  "author": "Spectrayan <hello@spectrayan.com>",
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/spectrayan/spector",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/spectrayan/spector.git",
+    "directory": "plugins/openclaw"
+  },
+  "bugs": {
+    "url": "https://github.com/spectrayan/spector/issues"
+  },
+  "engines": {
+    "node": ">=24.16.0 <25 || >=26.1.0"
+  },
+  "dependencies": {
+    "openclaw": "^2026.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0",
+    "vitest": "^5.0.5",
+    "@types/node": "^26.5.1"
+  },
+  "overrides": {
+    "hono": "^4.13.18",
+    "@hono/node-server": "^2.1.8",
+    "minimatch": "^11.0.10",
+    "undici": "^8.12.3",
+    "protobufjs": "^7.6.5",
+    "tar": "^8.1.1",
+    "cross-spawn": "^7.1.2",
+    "ws": "^8.23.1",
+    "fast-uri": "^3.1.9",
+    "brace-expansion": "^5.0.12",
+    "ip-address": "^10.7.4",
+    "postcss": "^8.5.23",
+    "qs": "^6.17.1",
+    "nanoid": "^3.3.18",
+    "esbuild": "^0.28.1",
+    "@vitest/mocker": "^5.0.5",
+    "@modelcontextprotocol/sdk": "^1.31.0",
+    "proxy-addr": "^2.0.8",
+    "source-map-js": "^1.2.2",
+    "vite": "^8.3.7",
+    "css-what": "^8.1.0",
+    "semver": "^7.8.6",
+    "zod": "^4.6.7",
+    "body-parser": "^2.4.0"
+  }
+}

@@ -1,0 +1,81 @@
+# ═══════════════════════════════════════════════════════════════════
+# Spector — Docker Configuration
+# ═══════════════════════════════════════════════════════════════════
+# Container-specific overrides. Paths map to Docker volumes.
+# All values can be overridden via environment variables using the
+# auto-mapped naming: spector.provider.embedding.type → SPECTOR_PROVIDER_EMBEDDING_TYPE
+#
+# For convenience, the Dockerfile also declares short aliases:
+#   SPECTOR_EMBEDDING_PROVIDER → SPECTOR_PROVIDER_EMBEDDING_TYPE
+#   SPECTOR_EMBEDDING_MODEL    → SPECTOR_PROVIDER_EMBEDDING_MODEL
+# The entrypoint.sh maps these aliases to the canonical names.
+#
+# Provider types: ollama | openai | google | anthropic | mistral | azure | bedrock | onnx
+# ═══════════════════════════════════════════════════════════════════
+
+spector:
+  mode: MEMORY
+
+  provider:
+    embedding:
+      type: ollama
+      model: nomic-embed-text
+      base-url: http://host.docker.internal:11434
+      api-key:
+      dimensions: 768
+      timeout: 120s
+      batch-size: 32
+    generation:
+      type: ollama
+      model: llama3.2
+      base-url: http://host.docker.internal:11434
+      api-key:
+
+  memory:
+    enabled: true
+    persistence-mode: DISK
+    persistence-path: /data/memory
+    bundle-mode: true
+    insula-size: 2097152
+    # dimensions: removed — provider.embedding.dimensions is the single source.
+    capacity: 10000
+    nodes-per-partition: 10000
+    decay-enabled: true
+    consolidation-interval: 120s
+    default-ingestion-tier: SEMANTIC
+    tag-extractor: content
+    tag-extractor-model:
+    entity:
+      extraction-mode: NONE
+    # ── Hybrid Search ──
+    text-search-mode: HYBRID
+    splade-enabled: false
+    colbert-enabled: false
+    bm25-enabled: true
+    # ── LLM Generation ──
+    llm:
+      temperature: 0.3
+      max-tokens: 1024
+      top-p: 0.95
+      entity-model:
+
+  hnsw:
+    m: 16
+    ef-construction: 200
+    ef-search: 50
+
+  ingestion:
+    root-directory: /data/docs
+    file-pattern: "**/*.md,**/*.txt"
+    skip-dirs: ".git,node_modules,target"
+    chunk-size: 2500
+    chunk-overlap: 200
+    parallelism: 1
+
+  routing:
+    redis:
+      enabled: false
+    caffeine:
+      ttl-seconds: 60
+      max-size: 1000
+

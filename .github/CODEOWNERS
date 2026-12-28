@@ -1,0 +1,38 @@
+# Spector CODEOWNERS
+# Automatically assigns reviewers when PRs touch specific modules.
+# See: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+
+# Default — catch-all
+* @spectrayan/spector-maintainers @sbharatjoshi
+
+# Nucleus (Foundation & Hardware Acceleration)
+/nucleus/ @spectrayan/spector-maintainers-nucleus @spectrayan/spector-awg
+
+# Memory (Cognitive Intelligence & Scoring)
+/memory/ @spectrayan/spector-maintainers-memory @spectrayan/spector-awg
+
+# Synapse (Wiring, CLI & Model Context Protocol)
+/synapse/ @spectrayan/spector-maintainers-synapse
+
+# Cortex (UI & 3D Visualizer)
+/cortex/ @spectrayan/spector-maintainers-cortex
+
+# Benchmarks & Profiling
+/bench/ @spectrayan/spector-maintainers-bench
+
+# Architectural Decisions & Deep RFCs
+/docs/adr/ @spectrayan/spector-awg @spectrayan/spector-tsc
+/docs/architecture/ @spectrayan/spector-awg @spectrayan/spector-tsc
+
+# Governance & Security
+/GOVERNANCE.md @spectrayan/spector-tsc
+/docs/community/governance.md @spectrayan/spector-tsc
+/SECURITY.md @spectrayan/spector-security @spectrayan/spector-tsc
+
+# CI/CD, Infrastructure & Docs
+/.github/ @spectrayan/spector-maintainers @spectrayan/spector-tsc @sbharatjoshi
+/deploy/ @spectrayan/spector-maintainers
+/Dockerfile @spectrayan/spector-maintainers
+/docker-compose.yml @spectrayan/spector-maintainers
+/docs/ @spectrayan/spector-maintainers
+*.md @spectrayan/spector-maintainers

@@ -1,0 +1,1 @@
+--8<-- "nucleus/spector-events/README.md"

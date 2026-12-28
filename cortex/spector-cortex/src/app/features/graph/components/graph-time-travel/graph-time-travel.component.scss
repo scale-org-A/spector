@@ -1,0 +1,111 @@
+@use '../../graph-theme' as *;
+
+:host {
+  display: block;
+}
+
+.time-travel-bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 20px;
+  background: $panel-bg;
+  backdrop-filter: blur(16px);
+  border-top: 1px solid var(--border-subtle);
+  box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.3);
+  animation: slide-up 0.3s ease;
+}
+
+@keyframes slide-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+.tt-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background: var(--primary-muted);
+  border: 1px solid var(--border-accent);
+  border-radius: 6px;
+  color: var(--primary);
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+
+  &:hover {
+    background: rgba(10, 133, 255, 0.22);
+  }
+
+  &.tt-exit {
+    background: rgba(239, 68, 68, 0.12);
+    border-color: rgba(239, 68, 68, 0.25);
+    color: var(--danger);
+
+    &:hover {
+      background: rgba(239, 68, 68, 0.2);
+    }
+  }
+}
+
+.tt-timestamp {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--primary);
+  white-space: nowrap;
+  min-width: 120px;
+}
+
+.tt-slider {
+  flex: 1;
+
+  --mdc-slider-active-track-color: var(--primary);
+  --mdc-slider-inactive-track-color: rgba(10, 133, 255, 0.18);
+  --mdc-slider-handle-color: var(--primary);
+  --mdc-slider-focus-handle-color: var(--primary);
+  --mdc-slider-hover-handle-color: var(--primary);
+  --mat-slider-ripple-color: transparent;
+  --mat-slider-hover-state-layer-opacity: 0;
+  --mat-slider-focus-state-layer-opacity: 0;
+}
+
+.tt-speed {
+  display: flex;
+  gap: 4px;
+}
+
+.speed-btn {
+  padding: 2px 8px;
+  background: transparent;
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  color: $text-muted;
+  cursor: pointer;
+  font-size: 9px;
+  font-weight: 700;
+  font-family: 'JetBrains Mono', 'Consolas', monospace;
+  transition: all 0.15s ease;
+
+  &:hover {
+    border-color: var(--border-accent);
+    color: var(--primary);
+  }
+
+  &.speed-active {
+    background: var(--primary-muted);
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+}

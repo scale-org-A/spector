@@ -1,0 +1,44 @@
+{
+  "name": "@spectrayan/spector",
+  "version": "0.1.0-beta.1",
+  "description": "MCP server and CLI for Spector — Cognitive memory engine for AI agents",
+  "author": "Spectrayan Maintainers <dev@spectrayan.com>",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/spectrayan/spector.git",
+    "directory": "deploy/npm/spector"
+  },
+  "keywords": [
+    "spector",
+    "ai-memory",
+    "cognitive-memory",
+    "ai-agents",
+    "memory-engine",
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "llm",
+    "agentic-memory",
+    "npx",
+    "claude-desktop",
+    "cursor",
+    "windsurf"
+  ],
+  "bin": {
+    "spector": "bin/spector.js"
+  },
+  "main": "bin/spector.js",
+  "files": [
+    "bin",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {}
+}

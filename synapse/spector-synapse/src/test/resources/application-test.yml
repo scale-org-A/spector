@@ -1,0 +1,78 @@
+# ─────────────────────────────────────────────────────────────
+# Spector Synapse — TEST profile
+# Loaded for all tests via @ActiveProfiles("test") or
+# -Dspring.profiles.active=test
+#
+# Disables SpectorMemory auto-configuration so Spring context
+# starts instantly for controller/unit tests (no Ollama calls).
+# Ollama-live integration tests override these via @TestPropertySource.
+# ─────────────────────────────────────────────────────────────
+spector:
+  port: 0
+  api-key: test-key
+  data-dir: ${java.io.tmpdir}/spector-test
+  features:
+    playground-enabled: true
+    chat-enabled: true
+    agent-chat-enabled: true
+    agent-workspaces-enabled: true
+    tag-extraction-enabled: true
+    entity-extraction-enabled: true
+    reflection-enabled: true
+    gpu-acceleration-enabled: true
+    cluster-mode-enabled: true
+    connectors-enabled: true
+    benchmarks-enabled: true
+    advanced-visualizations-enabled: true
+    governance-enabled: true
+    mcp-server-enabled: true
+  memory:
+    enabled: false          # disables SpectorAutoConfiguration bean — no Ollama needed
+    max-memories: 0
+    capacity: 1000
+    persistence-mode: IN_MEMORY
+    splade-enabled: false
+    colbert-enabled: false
+    decay:
+      min-threshold: 1000
+      baseline-half-life-days: 180
+  provider:
+    embedding:
+      type: ollama
+      model: nomic-embed-text
+      base-url: http://localhost:11434
+      batch-size: 32
+  metrics:
+    enabled: false
+  security:
+    tool-access:
+      enabled: true
+      # Tests default to allow-all so existing suites keep tools unless they assert policy.
+      default-when-no-entry: ALLOW_ALL
+
+spectrayan:
+  sse:
+    server:
+      enabled: true
+      base-path: /api/v1/events
+  ollama:
+    base-url: ${SPECTOR_OLLAMA_BASE_URL:http://localhost:11434}
+    model: ${SPECTOR_OLLAMA_MODEL:llama3.2}
+    embed-model: ${SPECTOR_OLLAMA_EMBED_MODEL:nomic-embed-text}
+  cors:
+    allowed-origins: http://localhost:4200
+
+spring:
+  application:
+    name: spector-synapse-test
+  jmx:
+    enabled: false
+
+logging:
+  level:
+    root: ERROR
+    com.spectrayan.spector: ERROR
+    org.flywaydb: ERROR
+    org.springframework: ERROR
+    org.springframework.jdbc: ERROR
+    org.quartz: ERROR

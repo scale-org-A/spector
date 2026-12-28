@@ -1,0 +1,1 @@
+--8<-- "synapse/spector-cli/README.md"

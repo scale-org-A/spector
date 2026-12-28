@@ -1,0 +1,78 @@
+/*
+ * Copyright 2026 Spectrayan
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.spectrayan.spector.mcp.tools.memory;
+
+import java.time.Duration;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Supplier;
+import com.spectrayan.spector.commons.security.SpectorScopes;
+
+import io.modelcontextprotocol.spec.McpSchema;
+
+import com.spectrayan.spector.mcp.schema.ToolSchemaBuilder;
+import com.spectrayan.spector.memory.SpectorMemory;
+import com.spectrayan.spector.memory.cortex.prospective.Reminder;
+
+/**
+ * MCP tool: Schedule a prospective memory reminder.
+ *
+ * <p>Creates a time-based reminder that will be surfaced in future
+ * recall results when the trigger time is reached. Models the
+ * prospective memory system — "remember to do X at time Y".</p>
+ */
+public final class MemoryReminderTool extends MemoryToolHandler {
+
+    public static final String NAME = "memory_reminder";
+
+    public MemoryReminderTool(SpectorMemory memory) {
+        super(NAME, memory);
+    }
+
+    /** Enterprise constructor: resolves memory per-request for tenant isolation. */
+    public MemoryReminderTool(Supplier<SpectorMemory> memoryResolver) {
+        super(NAME, memoryResolver);
+    }
+
+    @Override
+    protected McpSchema.CallToolResult executeMemory(SpectorMemory memory,
+                                                       Map<String, Object> args) throws Exception {
+        String text = requireString(args, "text");
+        int delaySecs = requireInt(args, "delay_seconds");
+        String[] tags = optionalTags(args, "tags");
+
+        if (delaySecs <= 0) {
+            return textResult("❌ delay_seconds must be positive (got " + delaySecs + ").");
+        }
+
+        Duration delay = Duration.ofSeconds(delaySecs);
+        Reminder reminder = memory.scheduleReminder(text, delay, tags);
+
+        String formatted = formatDuration(delay);
+        return textResult("⏰ Reminder scheduled: \"" + text + "\"\n"
+                + "Triggers in: " + formatted + "\n"
+                + "Tags: " + (tags.length > 0 ? String.join(", ", tags) : "none"));
+    }
+
+    private String formatDuration(Duration d) {
+        long hours = d.toHours();
+        long mins = d.toMinutesPart();
+        long secs = d.toSecondsPart();
+        if (hours > 0) return hours + "h " + mins + "m";
+        if (mins > 0) return mins + "m " + secs + "s";
+        return secs + "s";
+    }
+}

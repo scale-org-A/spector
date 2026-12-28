@@ -1,0 +1,40 @@
+// ── Static accent colors aligned with Spector Theme ──
+$cyan-primary: #0a85ff;
+$cyan-dim: rgba(10, 133, 255, 0.16);
+$cyan-glow: rgba(10, 133, 255, 0.35);
+$cyan-ultra-dim: rgba(10, 133, 255, 0.08);
+$hebbian-color: #0a85ff;
+$temporal-color: #22d3ee;
+$entity-color: #f59e0b;
+
+// ── Theme-aware aliases using Spector and Angular Material design tokens ──
+$panel-bg: var(--bg-card);
+$panel-border: var(--border-subtle);
+$text-bright: var(--foreground);
+$text-dim: var(--muted-foreground);
+$text-muted: var(--muted-foreground);
+
+@mixin corner-bracket($top: auto, $bottom: auto, $left: auto, $right: auto, $border-sides...) {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  top: $top;
+  bottom: $bottom;
+  left: $left;
+  right: $right;
+  @each $side in $border-sides {
+    border-#{$side}: 1px solid $cyan-primary;
+  }
+  opacity: 0.5;
+  animation: corner-pulse 3s ease infinite;
+}
+
+@keyframes corner-pulse {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 0.8; }
+}
+
+@keyframes slide-in-right {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: translateX(0); }
+}

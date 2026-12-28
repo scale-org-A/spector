@@ -1,0 +1,142 @@
+/*
+ * Copyright 2026 Spectrayan
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.spectrayan.spector.memory.synapse.scan;
+
+import com.spectrayan.spector.kernel.engram.field.EncodingHeaderFields;
+
+import com.spectrayan.spector.kernel.engram.EncodingHeader;
+
+import com.spectrayan.spector.core.cognitive.CognitiveMassKernel;
+import com.spectrayan.spector.core.cognitive.CognitiveScoreFusionKernel;
+import com.spectrayan.spector.core.cognitive.MassDilatedDecayKernel;
+import com.spectrayan.spector.memory.model.ScoreFusionMode;
+import com.spectrayan.spector.memory.synapse.AssociativePriorProvider;
+import com.spectrayan.spector.kernel.score.CognitiveMass;
+import com.spectrayan.spector.kernel.score.DecayStrategy;
+import com.spectrayan.spector.memory.synapse.QueryAssociativeContext;
+
+import static com.spectrayan.spector.kernel.engram.field.EncodingHeaderFields.memoryTypeOrdinal;
+
+/**
+ * Fused SIMD cognitive score composition, dynamic mass calculation, and mass-dilated log recency (Phase 6).
+ */
+public final class CognitiveScoreFusion {
+
+    private static final double MS_PER_DAY = 86_400_000.0;
+
+    private CognitiveScoreFusion() {
+        // utility class
+    }
+
+    /**
+     * Computes the dynamic Cognitive Mass M_i from L1 cache fields.
+     *
+     * <p>M_i = (I_i / 10) * (1 + (A_i mod 256) / 128) * S_i^0.3</p>
+     *
+     * @param importance      raw importance score [0.0..10.0]
+     * @param arousal         unsigned 8-bit arousal [0..255]
+     * @param storageStrength consolidated storage strength [1.0..5.0]
+     * @return dynamic cognitive mass
+     */
+    public static float computeCognitiveMass(
+            final float importance, final byte arousal, final float storageStrength) {
+        return CognitiveMassKernel.computeMass(importance, arousal, storageStrength);
+    }
+
+    /**
+     * Computes the continuous mass-dilated recency decay factor (default λ = 1.0).
+     *
+     * <p>Formula: R(Δt, M_i) = 1 / (1 + ln(1 + Δt_days) / (1 + M_i)) * arousalModifier</p>
+     *
+     * @param timestampMs       creation timestamp in epoch millis
+     * @param nowMs             reference query clock in epoch millis
+     * @param cognitiveMass     dynamic cognitive mass M_i
+     * @param arousal           arousal intensity byte
+     * @param agentRecallCount  number of prior agent recalls for reconsolidation
+     * @param zeroTimeDecay     true if time decay is suspended (focus match, unpinned/unresolved)
+     * @return decay multiplier in (0.0..1.0]
+     */
+    public static float computeMassDilatedDecay(
+            final long timestampMs, final long nowMs, final float cognitiveMass,
+            final byte arousal, final int agentRecallCount, final boolean zeroTimeDecay) {
+        return computeMassDilatedDecay(
+                timestampMs, nowMs, cognitiveMass, arousal, agentRecallCount, zeroTimeDecay, 1.0f);
+    }
+
+    /**
+     * Computes the continuous mass-dilated recency decay factor with continuous lambda recency scaling (ADR-0031).
+     *
+     * <p>Formula: R_λ(Δt, M_i) = 1 / (1 + λ * ln(1 + Δt_days) / (1 + M_i)) * arousalModifier * reconsolidationBoost</p>
+     *
+     * @param timestampMs       creation timestamp in epoch millis
+     * @param nowMs             reference query clock in epoch millis
+     * @param cognitiveMass     dynamic cognitive mass M_i
+     * @param arousal           arousal intensity byte
+     * @param agentRecallCount  number of prior agent recalls for reconsolidation
+     * @param zeroTimeDecay     true if time decay is suspended (focus match, unpinned/unresolved)
+     * @param lambda            continuous recency scaling factor (1.0 for recall, 0.3 for wander/dream, 0.0 for timeless)
+     * @return decay multiplier in (0.0..1.0]
+     */
+    public static float computeMassDilatedDecay(
+            final long timestampMs, final long nowMs, final float cognitiveMass,
+            final byte arousal, final int agentRecallCount, final boolean zeroTimeDecay,
+            final float lambda) {
+        return MassDilatedDecayKernel.compute(
+                timestampMs, nowMs, cognitiveMass, arousal, agentRecallCount, zeroTimeDecay, lambda);
+    }
+
+    /**
+     * Computes the final fused cognitive score for a candidate memory (Phase 6).
+     */
+    public static float computeFusedScore(
+            final float l2dist, final float strictness, final boolean pureSimilarity,
+            final long timestampMs, final long nowMs, final float cognitiveMass,
+            final byte arousal, final float storageStrength, final boolean hasStorageStrength,
+            final boolean twoFactorEnabled, final float sExponent, final int agentRecallCount,
+            final float importance, final float beta, final float alpha, final float tagOverlap,
+            final ScoreFusionMode fusionMode, final boolean valenceAlign, final byte queryValence,
+            final byte valence, final float tagRelevanceBoost, final boolean focusMatch,
+            final boolean zeroTimeDecay, final float hyperfocusBoost, final byte flags,
+            final boolean enableAssociativePrior, final AssociativePriorProvider priorProvider,
+            final long offset, final long recordTags, final QueryAssociativeContext priorContext,
+            final float associativePriorDelta) {
+
+        float associativePrior = 0.0f;
+        if (enableAssociativePrior && priorProvider != null) {
+            associativePrior = priorProvider.priorFor(offset, recordTags, priorContext);
+        }
+
+        final CognitiveScoreFusionKernel.FusionParams params = new CognitiveScoreFusionKernel.FusionParams(
+                strictness,
+                beta,
+                alpha,
+                sExponent,
+                tagRelevanceBoost,
+                hyperfocusBoost,
+                associativePriorDelta,
+                1.0f,
+                fusionMode == ScoreFusionMode.ADDITIVE,
+                twoFactorEnabled,
+                pureSimilarity,
+                valenceAlign);
+
+        return CognitiveScoreFusionKernel.computeFusedScore(
+                l2dist, timestampMs, nowMs, cognitiveMass, arousal,
+                storageStrength, hasStorageStrength, agentRecallCount,
+                importance, tagOverlap, valence, queryValence,
+                focusMatch, zeroTimeDecay, associativePrior, params);
+    }
+}

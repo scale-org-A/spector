@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "spector": {
+      "command": "java",
+      "args": [
+        "--add-modules",
+        "jdk.incubator.vector",
+        "--enable-native-access=ALL-UNNAMED",
+        "-XX:+UseCompactObjectHeaders",
+        "-XX:+UnlockDiagnosticVMOptions",
+        "-XX:+UseVectorizedMismatch",
+        "--enable-preview",
+        "-jar",
+        "/path/to/synapse/spector-cli/target/spector.jar",
+        "mcp",
+        "--config",
+        "/path/to/spector-local.yml"
+      ]
+    }
+  }
+}
